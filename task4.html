@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dreamy To-Do App</title>
+
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: linear-gradient(135deg, #a18cd1, #fbc2eb, #fad0c4, #ffd1ff);
+    background-size: 400% 400%;
+    animation: gradientMove 10s ease infinite;
+  }
+
+  @keyframes gradientMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .container {
+    width: 380px;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(10px);
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    animation: fadeIn 0.6s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    color: #6a0572;
+    margin-bottom: 20px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .input-section {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 20px;
+  }
+
+  input[type="text"], input[type="datetime-local"] {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #bbb;
+    font-size: 0.95rem;
+    outline: none;
+    transition: 0.3s;
+  }
+
+  input:focus {
+    border-color: #ff7de9;
+    box-shadow: 0 0 8px rgba(255, 125, 233, 0.5);
+  }
+
+  button {
+    padding: 10px 12px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #ff7de9, #ff85b7);
+    color: white;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: bold;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 15px rgba(255, 132, 188, 0.5);
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #ffe6ff;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    transition: 0.3s;
+    font-size: 1rem;
+  }
+
+  li:hover {
+    transform: scale(1.02);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+  }
+
+  li.completed {
+    background: #d8ffd6;
+    text-decoration: line-through;
+    color: #555;
+    font-style: italic;
+  }
+
+  .actions button {
+    margin-left: 5px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .actions .done { background: #74d680; }
+  .actions .done:hover { background: #4cbf60; }
+
+  .actions .edit { background: #ffbd59; }
+  .actions .edit:hover { background: #ffa726; }
+
+  .actions .delete { background: #ff6a6a; }
+  .actions .delete:hover { background: #e84545; }
+
+  .task-text span {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.8rem;
+    color: #555;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>✨ My Tasks</h1>
+
+  <div class="input-section">
+    <input type="text" id="taskInput" placeholder="Task name">
+    <input type="datetime-local" id="taskDateTime">
+    <button id="addTaskBtn">Add</button>
+  </div>
+
+  <ul id="taskList"></ul>
+</div>
+
+<script>
+const taskInput = document.getElementById("taskInput");
+const taskDateTime = document.getElementById("taskDateTime");
+const addTaskBtn = document.getElementById("addTaskBtn");
+const taskList = document.getElementById("taskList");
+
+let tasks = [];
+
+function renderTasks() {
+  taskList.innerHTML = "";
+  tasks.forEach((task, index) => {
+    const li = document.createElement("li");
+    li.className = task.completed ? "completed" : "";
+
+    const taskText = document.createElement("div");
+    taskText.className = "task-text";
+    taskText.innerHTML = `<strong>${task.name}</strong>` +
+                         (task.datetime ? `<span>${task.datetime}</span>` : "");
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const completeBtn = document.createElement("button");
+    completeBtn.textContent = "✔";
+    completeBtn.className = "done";
+    completeBtn.onclick = () => toggleComplete(index);
+
+    const editBtn = document.createElement("button");
+    editBtn.textContent = "Edit";
+    editBtn.className = "edit";
+    editBtn.onclick = () => editTask(index);
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "Del";
+    deleteBtn.className = "delete";
+    deleteBtn.onclick = () => deleteTask(index);
+
+    actions.appendChild(completeBtn);
+    actions.appendChild(editBtn);
+    actions.appendChild(deleteBtn);
+
+    li.appendChild(taskText);
+    li.appendChild(actions);
+
+    taskList.appendChild(li);
+  });
+}
+
+addTaskBtn.addEventListener("click", () => {
+  const name = taskInput.value.trim();
+  const datetime = taskDateTime.value ? new Date(taskDateTime.value).toLocaleString() : null;
+
+  if (name) {
+    tasks.push({ name, datetime, completed: false });
+    taskInput.value = "";
+    taskDateTime.value = "";
+    renderTasks();
+  } else {
+    alert("Task name cannot be empty!");
+  }
+});
+
+function toggleComplete(index) {
+  tasks[index].completed = !tasks[index].completed;
+  renderTasks();
+}
+
+function editTask(index) {
+  const newName = prompt("Edit task:", tasks[index].name);
+  if (newName) {
+    tasks[index].name = newName;
+    renderTasks();
+  }
+}
+
+function deleteTask(index) {
+  tasks.splice(index, 1);
+  renderTasks();
+}
+</script>
+
+</body>
+</html>
